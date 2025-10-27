@@ -60,6 +60,31 @@ rust::Vec<uint8_t> decode_point_cloud(rust::Slice<const uint8_t> data) {
   return out;
 }
 
+rust::Vec<AttrInfo> mesh_attr_infos(rust::Slice<const uint8_t> data){
+  draco::DecoderBuffer buffer;
+  buffer.Init(reinterpret_cast<const char *>(data.data()), data.size());
+
+  draco::Decoder decoder;
+  auto status_or_geometry = decoder.DecodeMeshFromBuffer(&buffer);
+  if (!status_or_geometry.ok()) {
+    return {};
+  }
+
+  std::unique_ptr<draco::Mesh> mesh = std::move(status_or_geometry).value();
+  rust::Vec<AttrInfo> out;
+  const int attr_count = mesh->num_attributes();
+  out.reserve(attr_count);
+  for (int i = 0; i < attr_count; ++i) {
+     const draco::PointAttribute* attr = mesh->attribute(i);
+     AttrInfo info{
+      attr->unique_id(),
+      static_cast<uint32_t>(attr->num_components()),
+      static_cast<uint8_t>(attr->data_type())
+    };
+    out.push_back(info);
+  }
+  return out;
+}
 size_t decode_mesh_direct_write(const uint8_t *data, size_t data_len,
                                 uint8_t *out_ptr, size_t out_len) {
   draco::DecoderBuffer buffer;

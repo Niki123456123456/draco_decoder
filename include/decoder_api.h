@@ -10,3 +10,5 @@ size_t decode_mesh_direct_write(const uint8_t *data, size_t data_len,
                                 uint8_t *out_ptr, size_t out_len);
 
 size_t debug_mesh_buffer_len(const uint8_t *data, size_t data_len);
+
+rust::Vec<AttrInfo> mesh_attr_infos(rust::Slice<const uint8_t> data);

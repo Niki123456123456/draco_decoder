@@ -4,6 +4,12 @@ use std::time::Instant;
 #[cxx::bridge]
 mod cpp {
 
+    struct AttrInfo {
+        unique_id: u32, // Draco attribute unique id
+        dim: u32,       // number of components, e.g. 3 for POSITION
+        data_type: u8,  // draco::DataType as a small integer
+    }
+
     unsafe extern "C++" {
         include!("draco_decoder/include/decoder_api.h");
 
@@ -17,6 +23,8 @@ mod cpp {
         ) -> usize;
 
         pub unsafe fn debug_mesh_buffer_len(data: *const u8, data_len: usize) -> usize;
+
+        pub fn mesh_attr_infos(data: &[u8]) -> Vec<AttrInfo>;
     }
 }
 
@@ -25,7 +33,7 @@ pub fn decode_point_cloud_native(data: &[u8]) -> Vec<u8> {
     cpp::decode_point_cloud(data)
 }
 
-pub async fn decode_mesh_native(data: &[u8], config: &MeshDecodeConfig) -> Option<Vec<u8>> {
+pub fn decode_mesh_native(data: &[u8], config: &MeshDecodeConfig) -> Option<Vec<u8>> {
     let start = Instant::now();
     let mut out_buf = vec![0u8; config.estimate_buffer_size()];
     let written = unsafe {
@@ -48,4 +56,11 @@ pub async fn decode_mesh_native(data: &[u8], config: &MeshDecodeConfig) -> Optio
 #[allow(dead_code)]
 pub fn debug_estimate_draco_buffer_len(data: &[u8]) -> usize {
     unsafe { cpp::debug_mesh_buffer_len(data.as_ptr(), data.len()) }
+}
+
+pub use cpp::AttrInfo;
+
+// Simple re-export for callers
+pub fn mesh_attr_infos(data: &[u8]) -> Vec<AttrInfo> {
+    cpp::mesh_attr_infos(data)
 }

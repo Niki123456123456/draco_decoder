@@ -11,14 +11,16 @@ pub use utils::{AttributeDataType, AttributeValues, MeshAttribute, MeshDecodeCon
 use wasm::decode_mesh_wasm_worker;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub async fn decode_mesh(data: &[u8], config: &MeshDecodeConfig) -> Option<Vec<u8>> {
-    decode_mesh_native(data, config).await
+pub fn decode_mesh(data: &[u8], config: &MeshDecodeConfig) -> Option<Vec<u8>> {
+    decode_mesh_native(data, config)
 }
 
 #[cfg(target_arch = "wasm32")]
 pub async fn decode_mesh(data: &[u8], config: &MeshDecodeConfig) -> Option<Vec<u8>> {
     decode_mesh_wasm_worker(data, config).await
 }
+
+pub use ffi::mesh_attr_infos;
 
 #[cfg(test)]
 mod tests {
@@ -91,7 +93,7 @@ mod tests {
         config.add_attribute(3, AttributeDataType::Float32);
         config.add_attribute(2, AttributeDataType::Float32);
 
-        let Some(buf) = decode_mesh(data, &config).await else {
+        let Some(buf) = decode_mesh(data, &config) else {
             panic!("Mesh decode fail")
         };
         assert_eq!(buf.len(), config.estimate_buffer_size());
